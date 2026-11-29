@@ -9,7 +9,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { LangProvider, URDU_FONT_FAMILY, URDU_FONT_FAMILY_BOLD } from "@/lib/lang";
-import { ensureFavoritesTable } from "@/lib/db";
+import { ensureDatabase } from "@/lib/db";
 import "../global.css";
 
 void SplashScreen.preventAutoHideAsync();
@@ -37,7 +37,7 @@ export default function RootLayout() {
         assetId: require("../assets/iqbal-poetry.db"),
         forceOverwrite: false,
       }}
-      onInit={ensureFavoritesTable}
+      onInit={ensureDatabase}
     >
       <LangProvider>
         <StatusBar style="light" />

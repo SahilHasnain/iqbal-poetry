@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import LanguageToggle from "@/components/LanguageToggle";
@@ -16,7 +16,7 @@ import {
 } from "@/lib/lang";
 
 export default function KalamScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, line, lines } = useLocalSearchParams<{ id: string; line?: string; lines?: string }>();
   const db = useSQLiteContext();
   const router = useRouter();
   const { lang, isUrdu } = useLang();
@@ -24,6 +24,10 @@ export default function KalamScreen() {
   const [kalam, setKalam] = useState<Kalam | null>(null);
   const [adjacent, setAdjacent] = useState<Adjacent>({ prevId: null, nextId: null });
   const [favorite, setFavorite] = useState(false);
+  const activeLine = line ? Number(line) : null;
+  const scrollRef = useRef<ScrollView>(null);
+  const containerY = useRef(0);
+  const lineOffsets = useRef<Record<number, number>>({});
 
   useFocusEffect(
     useCallback(() => {
@@ -51,12 +55,39 @@ export default function KalamScreen() {
     }, [db, id]),
   );
 
-  const lines = useMemo(() => {
+  const bodyLines = useMemo(() => {
     if (!kalam) return [];
     return kalamBody(kalam, lang).split("\n");
   }, [kalam, lang]);
 
+  const matchedLines = useMemo(
+    () =>
+      lines
+        ? lines
+            .split(",")
+            .map(Number)
+            .filter((value) => Number.isFinite(value) && value > 0)
+        : [],
+    [lines],
+  );
+
+  useEffect(() => {
+    if (activeLine === null || !kalam) return;
+    const timer = setTimeout(() => {
+      const y = containerY.current + (lineOffsets.current[activeLine] ?? 0) - 80;
+      scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: true });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [activeLine, kalam, lang]);
+
   const direction = bodyDirection(lang);
+
+  const stepMatch = (delta: number) => {
+    if (matchedLines.length === 0) return;
+    const current = matchedLines.indexOf(activeLine ?? -1);
+    const next = (current + delta + matchedLines.length) % matchedLines.length;
+    router.setParams({ line: String(matchedLines[next]) });
+  };
 
   const goTo = (targetId: number) => {
     router.replace({ pathname: "/kalam/[id]", params: { id: String(targetId) } });
@@ -94,7 +125,7 @@ export default function KalamScreen() {
       />
       {kalam ? (
         <>
-          <ScrollView className="flex-1" contentContainerStyle={{ padding: 24 }}>
+          <ScrollView ref={scrollRef} className="flex-1" contentContainerStyle={{ padding: 24 }}>
             <Text
               className={`text-xl font-bold leading-8 text-ink ${isUrdu ? "text-right" : "text-left"}`}
                style={{ writingDirection: direction, ...langFontBold(lang, 44) }}
@@ -102,24 +133,52 @@ export default function KalamScreen() {
               {kalamTitle(kalam, lang)}
             </Text>
 
-            <View className="mt-6">
-              {lines.map((line, index) =>
-                line.trim() === "" ? (
+            <View
+              className="mt-6"
+              onLayout={(event) => {
+                containerY.current = event.nativeEvent.layout.y;
+              }}
+            >
+              {bodyLines.map((bodyLine, index) =>
+                bodyLine.trim() === "" ? (
                   <View key={index} className="h-5" />
                 ) : (
-                  <Text
+                  <View
                     key={index}
-                    className={`text-lg leading-9 text-ink ${
-                      isUrdu ? "text-right" : "text-left"
+                    onLayout={(event) => {
+                      lineOffsets.current[index] = event.nativeEvent.layout.y;
+                    }}
+                    className={`rounded-lg px-2 ${
+                      activeLine === index + 1 ? "bg-primary-muted" : ""
                     }`}
-                     style={{ writingDirection: direction, ...langFont(lang, 44) }}
                   >
-                    {line}
-                  </Text>
+                    <Text
+                      className={`text-lg leading-9 text-ink ${
+                        isUrdu ? "text-right" : "text-left"
+                      }`}
+                      style={{ writingDirection: direction, ...langFont(lang, 44) }}
+                    >
+                      {bodyLine}
+                    </Text>
+                  </View>
                 ),
               )}
             </View>
           </ScrollView>
+
+          {matchedLines.length > 1 ? (
+            <View className="flex-row items-center justify-center gap-4 border-t border-border bg-surface px-4 py-2">
+              <Pressable onPress={() => stepMatch(-1)} hitSlop={8} accessibilityRole="button">
+                <Text className="text-sm text-ink-muted">‹ Match</Text>
+              </Pressable>
+              <Text className="text-xs text-ink-soft">
+                {Math.max(1, matchedLines.indexOf(activeLine ?? -1) + 1)} / {matchedLines.length}
+              </Text>
+              <Pressable onPress={() => stepMatch(1)} hitSlop={8} accessibilityRole="button">
+                <Text className="text-sm text-ink-muted">Match ›</Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           <View className="flex-row items-center justify-between border-t border-border bg-surface px-4 py-3">
             <Pressable
