@@ -2,7 +2,7 @@
   "expo": {
     "name": "Allama Iqbal Poetry",
     "slug": "iqbal-poetry",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "iqbalpoetry",
@@ -15,7 +15,8 @@
         "foregroundImage": "./assets/images/icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.iqbal"
+      "package": "com.iqbal",
+      "versionCode": 3
     },
     "web": {
       "output": "static",
