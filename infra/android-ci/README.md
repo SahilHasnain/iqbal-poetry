@@ -16,6 +16,7 @@ The workflow generates android/ with Expo prebuild on the GitHub runner. Keep th
 - Gemfile
 - fastlane/Fastfile
 - scripts/patch-android-release-signing.mjs
+- scripts/patch-android-application-id.mjs
 
 ## VersionCode increments
 
