@@ -6,6 +6,7 @@ const ICONS: Record<string, string> = {
   index: "⌂",
   search: "⌕",
   favorites: "♥",
+  about: "ⓘ",
 };
 
 export default function TabsLayout() {
@@ -41,6 +42,13 @@ export default function TabsLayout() {
         options={{
           title: "Favorites",
           tabBarIcon: ({ color, size }) => iconFor(color, size, "favorites"),
+        }}
+      />
+      <Tabs.Screen
+        name="about"
+        options={{
+          title: "About",
+          tabBarIcon: ({ color, size }) => iconFor(color, size, "about"),
         }}
       />
     </Tabs>

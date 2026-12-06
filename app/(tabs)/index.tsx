@@ -57,6 +57,7 @@ export default function Index() {
   const openKalam = (id: number) =>
     router.push({ pathname: "/kalam/[id]", params: { id: String(id) } });
 
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <View className="px-5 pt-5 pb-3">
